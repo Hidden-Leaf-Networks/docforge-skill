@@ -16,6 +16,9 @@ import os
 import sys
 from pathlib import Path
 
+# Add src/ to Python path so bundled docforge is importable
+sys.path.insert(0, str(Path(__file__).parent))
+
 
 def load_theme_config(theme_name: str) -> dict:
     """Load a theme configuration from the themes directory."""
@@ -121,21 +124,23 @@ def generate_pdf(input_path: str, output_path: str, theme_config: dict,
     if md_meta.get("location"):
         metadata["location"] = md_meta["location"]
 
+    # Include subtitle in title if provided
+    full_title = f"{doc_title}\n{doc_subtitle}" if doc_subtitle else doc_title
+
     # Use cover page if we have a title, otherwise simple
     use_cover = theme_config.get("use_cover_page", True)
 
     if use_cover:
         gen.create_pdf(
             output_path,
-            title=doc_title,
-            subtitle=doc_subtitle,
+            title=full_title,
             content=body,
             metadata=metadata,
         )
     else:
         gen.create_simple_pdf(
             output_path,
-            title=doc_title,
+            title=full_title,
             content=body,
             metadata=metadata,
         )
