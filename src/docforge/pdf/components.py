@@ -217,15 +217,26 @@ def add_callout(story: list, styles: dict, text: str) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _wrap_urls(text: str) -> str:
+    """Insert zero-width spaces into URLs so ReportLab can line-break them."""
+    def _break_url(match):
+        url = match.group(0)
+        # Insert zero-width space after / and - and _ for wrapping
+        broken = url.replace("/", "/\u200b").replace("-", "-\u200b").replace("_", "_\u200b")
+        return broken
+    return re.sub(r"https?://[^\s<>\"']+", _break_url, text)
+
+
 def convert_markdown_inline(text: str) -> str:
     """Convert inline markdown to ReportLab XML tags.
 
-    Handles **bold**, *italic*, and `code` spans.
+    Handles **bold**, *italic*, `code` spans, and URL wrapping.
     """
     text = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
     text = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<i>\1</i>", text)
     text = re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', text)
     text = text.replace("---", "")
+    text = _wrap_urls(text)
     return text
 
 
