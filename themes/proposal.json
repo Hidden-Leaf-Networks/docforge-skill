@@ -1,0 +1,30 @@
+{
+  "name": "proposal",
+  "description": "Applied AI Studio proposal theme — professional, branded, cover page",
+  "use_cover_page": true,
+  "default_author": "Tre — Applied AI Studio",
+  "default_title": "Proposal",
+  "organization": "Hidden Leaf Networks LLC",
+  "theme": {
+    "name": "proposal",
+    "brand_name": "Applied AI Studio",
+    "footer_text": "Applied AI Studio — Hidden Leaf Networks LLC",
+    "footer_url": "hiddenleafnetworks.com",
+    "primary": "#1E40AF",
+    "secondary": "#2DD4BF",
+    "text_dark": "#111827",
+    "text_gray": "#374151",
+    "grid_color": "#D1D5DB",
+    "bg_light": "#EFF6FF",
+    "font_body": "Helvetica",
+    "font_heading": "Helvetica-Bold",
+    "font_italic": "Helvetica-Oblique",
+    "font_mono": "Courier"
+  },
+  "layout": {
+    "margin_left": 0.85,
+    "margin_right": 0.85,
+    "margin_top": 0.85,
+    "margin_bottom": 0.85
+  }
+}

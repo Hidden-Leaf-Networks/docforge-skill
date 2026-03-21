@@ -1,0 +1,38 @@
+{
+  "name": "@hidden-leaf/docforge-skill",
+  "version": "0.1.0",
+  "description": "DocForge document generation skill for Claude Code — convert markdown to professional PDFs with HLN branding",
+  "license": "MIT",
+  "author": "Hidden Leaf Networks <carl@hiddenleafnetworks.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Hidden-Leaf-Networks/docforge-skill"
+  },
+  "keywords": [
+    "docforge",
+    "pdf",
+    "document-generation",
+    "claude-code",
+    "skill",
+    "reportlab",
+    "markdown-to-pdf"
+  ],
+  "main": "src/index.js",
+  "bin": {
+    "docforge-skill": "src/cli.js"
+  },
+  "scripts": {
+    "postinstall": "node src/setup.js",
+    "generate": "node src/cli.js",
+    "test": "node src/cli.js --test"
+  },
+  "files": [
+    "src/",
+    "SKILL.md",
+    "themes/",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

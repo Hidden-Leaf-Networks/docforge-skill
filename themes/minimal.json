@@ -1,0 +1,30 @@
+{
+  "name": "minimal",
+  "description": "Clean minimal theme — no cover page, simple formatting",
+  "use_cover_page": false,
+  "default_author": "",
+  "default_title": "Document",
+  "organization": "",
+  "theme": {
+    "name": "minimal",
+    "brand_name": "",
+    "footer_text": "",
+    "footer_url": "",
+    "primary": "#1F2937",
+    "secondary": "#6B7280",
+    "text_dark": "#1F2937",
+    "text_gray": "#4B5563",
+    "grid_color": "#E5E7EB",
+    "bg_light": "#F9FAFB",
+    "font_body": "Helvetica",
+    "font_heading": "Helvetica-Bold",
+    "font_italic": "Helvetica-Oblique",
+    "font_mono": "Courier"
+  },
+  "layout": {
+    "margin_left": 1.0,
+    "margin_right": 1.0,
+    "margin_top": 1.0,
+    "margin_bottom": 1.0
+  }
+}

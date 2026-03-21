@@ -1,0 +1,30 @@
+{
+  "name": "hln",
+  "description": "Hidden Leaf Networks — Applied AI Studio branding",
+  "use_cover_page": true,
+  "default_author": "Hidden Leaf Networks",
+  "default_title": "Document",
+  "organization": "Hidden Leaf Networks LLC",
+  "theme": {
+    "name": "hln",
+    "brand_name": "Hidden Leaf Networks",
+    "footer_text": "Hidden Leaf Networks LLC — Detroit, Michigan",
+    "footer_url": "hiddenleafnetworks.com",
+    "primary": "#2DD4BF",
+    "secondary": "#1E40AF",
+    "text_dark": "#1F2937",
+    "text_gray": "#374151",
+    "grid_color": "#D1D5DB",
+    "bg_light": "#F3F4F6",
+    "font_body": "Helvetica",
+    "font_heading": "Helvetica-Bold",
+    "font_italic": "Helvetica-Oblique",
+    "font_mono": "Courier"
+  },
+  "layout": {
+    "margin_left": 0.85,
+    "margin_right": 0.85,
+    "margin_top": 0.85,
+    "margin_bottom": 0.85
+  }
+}
