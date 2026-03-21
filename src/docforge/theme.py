@@ -111,10 +111,10 @@ def build_styles(theme: Theme | None = None) -> dict[str, ParagraphStyle]:
         "ForgeBody",
         parent=base["BodyText"],
         fontName=t.font_body,
-        fontSize=10.5,
-        leading=15,
+        fontSize=10,
+        leading=14.5,
         textColor=t.text_dark_color,
-        spaceAfter=10,
+        spaceAfter=8,
         alignment=TA_JUSTIFY,
     )
 
@@ -122,32 +122,34 @@ def build_styles(theme: Theme | None = None) -> dict[str, ParagraphStyle]:
         "ForgeH1",
         parent=base["Heading1"],
         fontName=t.font_heading,
-        fontSize=22,
-        leading=26,
+        fontSize=20,
+        leading=24,
         textColor=t.text_dark_color,
-        spaceAfter=12,
+        spaceAfter=10,
     )
 
     styles["H2"] = ParagraphStyle(
         "ForgeH2",
         parent=base["Heading2"],
         fontName=t.font_heading,
-        fontSize=14,
-        leading=18,
+        fontSize=13,
+        leading=17,
         textColor=t.primary_color,
-        spaceBefore=16,
-        spaceAfter=8,
+        spaceBefore=14,
+        spaceAfter=6,
+        keepWithNext=True,
     )
 
     styles["H3"] = ParagraphStyle(
         "ForgeH3",
         parent=base["Heading3"],
         fontName=t.font_heading,
-        fontSize=12,
-        leading=15,
+        fontSize=11,
+        leading=14,
         textColor=t.text_dark_color,
-        spaceBefore=12,
-        spaceAfter=6,
+        spaceBefore=10,
+        spaceAfter=4,
+        keepWithNext=True,
     )
 
     styles["Meta"] = ParagraphStyle(
@@ -165,11 +167,11 @@ def build_styles(theme: Theme | None = None) -> dict[str, ParagraphStyle]:
         "ForgeCoverTitle",
         parent=base["Title"],
         fontName=t.font_heading,
-        fontSize=28,
-        leading=34,
+        fontSize=26,
+        leading=32,
         textColor=t.text_dark_color,
         alignment=TA_CENTER,
-        spaceAfter=14,
+        spaceAfter=12,
     )
 
     styles["CoverTagline"] = ParagraphStyle(
@@ -197,9 +199,10 @@ def build_styles(theme: Theme | None = None) -> dict[str, ParagraphStyle]:
     styles["Bullet"] = ParagraphStyle(
         "ForgeBullet",
         parent=styles["Body"],
-        leftIndent=20,
+        leftIndent=22,
         bulletIndent=10,
-        spaceAfter=6,
+        spaceAfter=4,
+        alignment=TA_LEFT,
     )
 
     styles["Callout"] = ParagraphStyle(

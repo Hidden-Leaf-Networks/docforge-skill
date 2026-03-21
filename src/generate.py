@@ -123,6 +123,10 @@ def generate_pdf(input_path: str, output_path: str, theme_config: dict,
         metadata["date"] = md_meta["date"]
     if md_meta.get("location"):
         metadata["location"] = md_meta["location"]
+    # Auto-detect document type from theme or frontmatter
+    doc_type = md_meta.get("document_type", theme_config.get("document_type", ""))
+    if doc_type:
+        metadata["document_type"] = doc_type
 
     # Include subtitle in title if provided
     full_title = f"{doc_title}\n{doc_subtitle}" if doc_subtitle else doc_title

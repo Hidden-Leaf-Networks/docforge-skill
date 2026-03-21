@@ -1,6 +1,7 @@
 {
   "name": "proposal",
   "description": "Applied AI Studio proposal theme — professional, branded, cover page",
+  "document_type": "proposal",
   "use_cover_page": true,
   "default_author": "Tre — Applied AI Studio",
   "default_title": "Proposal",

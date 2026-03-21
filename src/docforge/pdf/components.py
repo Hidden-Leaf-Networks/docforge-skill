@@ -83,20 +83,33 @@ def cover_page(
     """
     t = theme or DEFAULT_THEME
 
-    story.append(Spacer(1, 1.8 * inch))
-    story.append(Paragraph(doc_type.upper(), styles["DocType"]))
-    story.append(Paragraph(title, styles["CoverTitle"]))
+    story.append(Spacer(1, 1.5 * inch))
+
+    # Only show doc_type label if it's meaningful (not generic "DOCUMENT")
+    if doc_type and doc_type.upper() != "DOCUMENT":
+        story.append(Paragraph(doc_type.upper(), styles["DocType"]))
+
+    # Split title on newline — first part is title, second is subtitle
+    title_parts = title.split("\n", 1)
+    main_title = title_parts[0].strip()
+    subtitle = title_parts[1].strip() if len(title_parts) > 1 else ""
+
+    story.append(Paragraph(main_title, styles["CoverTitle"]))
+    if subtitle:
+        story.append(Paragraph(subtitle, styles["CoverTagline"]))
+        story.append(Spacer(1, 0.1 * inch))
     story.append(accent_divider(t, thickness=3, space_before=8, space_after=20))
 
-    story.append(Paragraph(f"<b>Prepared for:</b> {organization}", styles["Meta"]))
+    if organization:
+        story.append(Paragraph(f"<b>Prepared for:</b> {organization}", styles["Meta"]))
     if location:
         story.append(Paragraph(f"<b>Location:</b> {location}", styles["Meta"]))
-    story.append(Spacer(1, 0.3 * inch))
+    story.append(Spacer(1, 0.25 * inch))
     story.append(Paragraph(f"<b>Date:</b> {date_str}", styles["Meta"]))
     story.append(Paragraph(f"<b>Prepared by:</b> {author}", styles["Meta"]))
 
     if tagline:
-        story.append(Spacer(1, 0.8 * inch))
+        story.append(Spacer(1, 0.6 * inch))
         story.append(Paragraph(tagline, styles["CoverTagline"]))
 
     story.append(NextPageTemplate("Standard"))
@@ -114,14 +127,12 @@ def section_header(
     if new_page:
         story.append(PageBreak())
     story.append(Paragraph(title, styles["H2"]))
-    story.append(accent_divider(theme, thickness=2, space_before=4, space_after=12))
+    story.append(accent_divider(theme, thickness=1.5, space_before=2, space_after=8))
 
 
 def subsection_header(story: list, styles: dict, title: str) -> None:
-    """Add a subsection header."""
-    story.append(Spacer(1, 0.15 * inch))
+    """Add a subsection header. Uses keepWithNext via H3 style."""
     story.append(Paragraph(title, styles["H3"]))
-    story.append(Spacer(1, 0.08 * inch))
 
 
 def add_paragraph(story: list, styles: dict, text: str) -> None:
@@ -157,12 +168,18 @@ def add_table(
         style: "standard" (alternating rows) or "simple".
         theme: Theme for table colors.
     """
-    story.append(Spacer(1, 0.1 * inch))
-    tbl = Table(data, colWidths=col_widths)
+    from reportlab.platypus import KeepTogether
+
+    tbl = Table(data, colWidths=col_widths, repeatRows=1)
     ts = simple_table_style(theme) if style == "simple" else table_style(theme)
     tbl.setStyle(TableStyle(ts))
-    story.append(tbl)
-    story.append(Spacer(1, 0.15 * inch))
+
+    # Keep small tables (< 12 rows) together on one page
+    if len(data) <= 12:
+        story.append(KeepTogether([tbl]))
+    else:
+        story.append(tbl)
+    story.append(Spacer(1, 0.1 * inch))
 
 
 def add_metadata_table(
@@ -212,22 +229,78 @@ def convert_markdown_inline(text: str) -> str:
     return text
 
 
+def _parse_markdown_table(lines: list[str], start_idx: int, story: list,
+                          styles: dict, theme: Theme | None = None) -> int:
+    """Parse a pipe-delimited markdown table starting at start_idx.
+
+    Returns the index of the first line after the table.
+    If the preceding story element is a heading, wraps both together
+    to prevent orphaned headings above tables.
+    """
+    from reportlab.platypus import KeepTogether
+
+    table_lines = []
+    idx = start_idx
+
+    while idx < len(lines):
+        stripped = lines[idx].strip()
+        if not stripped or not stripped.startswith("|"):
+            break
+        table_lines.append(stripped)
+        idx += 1
+
+    if len(table_lines) < 2:
+        return start_idx  # Not a valid table
+
+    # Parse rows, skip separator row (|---|---|)
+    rows = []
+    for tl in table_lines:
+        # Skip separator rows like |---|---|
+        cleaned = tl.strip("| ")
+        if cleaned and all(c in "-|: " for c in cleaned):
+            continue
+        cells = [convert_markdown_inline(c.strip()) for c in tl.strip("|").split("|")]
+        rows.append([Paragraph(c, styles["Body"]) for c in cells])
+
+    if rows:
+        tbl = Table(rows, repeatRows=1)
+        ts = table_style(theme)
+        tbl.setStyle(TableStyle(ts))
+
+        # If the last story element is a heading, pull it back and wrap together
+        if story and hasattr(story[-1], 'style') and story[-1].style.name in ('ForgeH3', 'ForgeH2'):
+            heading = story.pop()
+            story.append(KeepTogether([heading, Spacer(1, 0.04 * inch), tbl]))
+        elif len(rows) <= 12:
+            story.append(KeepTogether([tbl]))
+        else:
+            story.append(tbl)
+        story.append(Spacer(1, 0.1 * inch))
+
+    return idx
+
+
 def parse_markdown_content(
     content: str,
     story: list,
     styles: dict,
     theme: Theme | None = None,
+    is_first_after_cover: bool = False,
 ) -> None:
     """Parse markdown-style content and add to story.
 
     Handles headings (#/##/###), bold/italic inline formatting,
-    bullet points (- or *), numbered lists, horizontal rules, and
-    regular paragraphs.
+    bullet points (- or *), numbered lists, horizontal rules,
+    pipe-delimited tables, and regular paragraphs.
+
+    Content flows naturally without forced page breaks unless
+    a horizontal rule (---) is used as a deliberate section separator.
     """
     lines = content.split("\n")
     current_paragraph: list[str] = []
     list_items: list[str] = []
     list_type: str | None = None
+    is_first_heading = True
 
     def flush_paragraph():
         nonlocal current_paragraph
@@ -249,19 +322,29 @@ def parse_markdown_content(
             list_items = []
         list_type = None
 
-    for line in lines:
-        stripped = line.strip()
+    idx = 0
+    while idx < len(lines):
+        stripped = lines[idx].strip()
 
         if not stripped:
             flush_paragraph()
             flush_list()
+            idx += 1
             continue
 
-        # Horizontal rule
+        # Horizontal rule — use as a gentle spacer, not a page break
         if stripped in ("---", "***", "___"):
             flush_paragraph()
             flush_list()
-            story.append(accent_divider(theme, thickness=1, space_before=8, space_after=8))
+            story.append(Spacer(1, 0.15 * inch))
+            idx += 1
+            continue
+
+        # Pipe-delimited table
+        if stripped.startswith("|") and "|" in stripped[1:]:
+            flush_paragraph()
+            flush_list()
+            idx = _parse_markdown_table(lines, idx, story, styles, theme)
             continue
 
         header_text = stripped.lstrip("#").strip().replace("**", "")
@@ -273,11 +356,18 @@ def parse_markdown_content(
         elif stripped.startswith("## "):
             flush_paragraph()
             flush_list()
+            # Never force new page for ## — let content flow
             section_header(story, styles, header_text, new_page=False, theme=theme)
         elif stripped.startswith("# "):
             flush_paragraph()
             flush_list()
-            section_header(story, styles, header_text, new_page=True, theme=theme)
+            # First # heading after cover flows naturally (no blank page)
+            # Subsequent # headings get a page break for clean sections
+            if is_first_heading:
+                section_header(story, styles, header_text, new_page=False, theme=theme)
+                is_first_heading = False
+            else:
+                section_header(story, styles, header_text, new_page=True, theme=theme)
         elif stripped.startswith("- ") or stripped.startswith("* "):
             flush_paragraph()
             if list_type == "numbered":
@@ -292,8 +382,15 @@ def parse_markdown_content(
             list_items.append(re.sub(r"^\d+[.)]\s*", "", stripped))
         else:
             flush_list()
+            # Bold standalone line with optional trailing colon → subsection
             bold_header_match = re.match(r"^\*\*(\d+\.\s*)?([^*]+)\*\*:?\s*$", stripped)
-            if bold_header_match:
+            # Bold text followed by regular text on same line → bold paragraph, not header
+            bold_para_match = re.match(r"^\*\*([^*]+)\*\*[.:]\s+(.+)$", stripped)
+            if bold_para_match:
+                flush_paragraph()
+                text = f"<b>{bold_para_match.group(1)}.</b> {convert_markdown_inline(bold_para_match.group(2))}"
+                story.append(Paragraph(text, styles["Body"]))
+            elif bold_header_match:
                 flush_paragraph()
                 subsection_header(story, styles, bold_header_match.group(2).strip())
             elif stripped.isupper() and len(stripped) < 60 and ":" not in stripped:
@@ -301,6 +398,8 @@ def parse_markdown_content(
                 section_header(story, styles, stripped.title(), new_page=False, theme=theme)
             else:
                 current_paragraph.append(stripped)
+
+        idx += 1
 
     flush_paragraph()
     flush_list()
