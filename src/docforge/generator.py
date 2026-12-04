@@ -6,6 +6,7 @@ Wraps PDF and Word generation with a single, convenient interface.
 from __future__ import annotations
 
 import os
+import re
 from datetime import datetime
 from typing import Any
 
@@ -39,6 +40,33 @@ DOC_TYPE_LABELS = {
 }
 
 
+def _parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
+    """Parse YAML frontmatter from markdown content.
+
+    Returns (metadata_dict, remaining_content). If no frontmatter found,
+    returns ({}, original_text).
+    """
+    # Match --- at start of text, capture until closing ---
+    match = re.match(r"\A---\s*\n(.*?)\n---\s*\n", text, re.DOTALL)
+    if not match:
+        return {}, text
+
+    frontmatter_block = match.group(1)
+    remaining = text[match.end():]
+
+    metadata: dict[str, str] = {}
+    for line in frontmatter_block.split("\n"):
+        line = line.strip()
+        if ":" in line:
+            key, _, value = line.partition(":")
+            key = key.strip().lower()
+            value = value.strip().strip('"').strip("'")
+            if key and value:
+                metadata[key] = value
+
+    return metadata, remaining
+
+
 class DocumentGenerator:
     """High-level document generation with configurable theming.
 
@@ -70,27 +98,48 @@ class DocumentGenerator:
             The filepath written to.
         """
         meta = metadata or {}
+
+        # Parse frontmatter from markdown content
+        body = content
+        if isinstance(content, str):
+            fm, body = _parse_frontmatter(content)
+            # Frontmatter values are defaults; explicit metadata args override
+            for k, v in fm.items():
+                meta.setdefault(k, v)
+
+        # Use frontmatter title if no explicit title given
+        if title == "" or title is None:
+            title = meta.get("title", "Document")
+
         doc = ForgeDocument(filepath, theme=self.theme)
         story: list = []
 
         # Resolve document type label
-        doc_type_key = meta.get("document_type", "").lower().replace(" ", "_")
-        doc_type = DOC_TYPE_LABELS.get(doc_type_key, meta.get("document_type", "Document").upper())
+        # subtitle field maps to doc_type (e.g. "Phase I Technical Proposal")
+        doc_type_raw = meta.get("subtitle", meta.get("document_type", ""))
+        doc_type_key = doc_type_raw.lower().replace(" ", "_")
+        doc_type = DOC_TYPE_LABELS.get(doc_type_key, doc_type_raw.upper() if doc_type_raw else "")
+
+        # Resolve "Prepared for" — agency field or organization
+        prepared_for = meta.get("agency", meta.get("organization", ""))
+
+        # Resolve date
+        date_str = meta.get("date", datetime.now().strftime("%B %d, %Y"))
 
         cover_page(
             story=story,
             styles=self.styles,
             title=title,
             doc_type=doc_type,
-            date_str=datetime.now().strftime("%B %d, %Y"),
+            date_str=date_str,
             author=meta.get("author", self.theme.brand_name),
-            organization=meta.get("organization", ""),
+            organization=prepared_for,
             location=meta.get("location", ""),
             tagline=self.theme.footer_text,
             theme=self.theme,
         )
 
-        self._add_content(story, content)
+        self._add_content(story, body)
         doc.build(story)
         return filepath
 

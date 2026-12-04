@@ -5,7 +5,7 @@ Supports PDF, Word (.docx), and multi-format chat/conversation export.
 Built by Hidden Leaf Networks.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from docforge.theme import Theme, build_styles, DEFAULT_THEME
 from docforge.pdf.document import ForgeDocument, SimpleForgeDocument

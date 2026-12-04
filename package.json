@@ -1,6 +1,6 @@
 {
   "name": "@hidden-leaf/docforge-skill",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DocForge document generation skill for Claude Code — convert markdown to professional PDFs with HLN branding",
   "license": "MIT",
   "author": "Hidden Leaf Networks <carl@hiddenleafnetworks.com>",
