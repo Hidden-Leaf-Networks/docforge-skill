@@ -18,6 +18,21 @@ from reportlab.lib.units import inch
 from reportlab.pdfbase.pdfmetrics import stringWidth
 
 
+def _relative_luminance(hex_color: str) -> float:
+    """WCAG 2.1 relative luminance from a hex color string."""
+    h = hex_color.lstrip("#")
+    r, g, b = (int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+    channels = []
+    for c in (r, g, b):
+        channels.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def contrast_text_for(bg_hex: str) -> colors.Color:
+    """Return white or near-black text depending on background luminance."""
+    return colors.white if _relative_luminance(bg_hex) < 0.4 else HexColor("#111827")
+
+
 @dataclass
 class Theme:
     """Document theme configuration.
@@ -92,6 +107,19 @@ class Theme:
     def mb(self) -> float:
         return self.margin_bottom * inch
 
+    @property
+    def primary_text_color(self) -> colors.Color:
+        """Text color with guaranteed readability on a white background."""
+        lum = _relative_luminance(self.primary)
+        if lum > 0.4:
+            return HexColor(self.text_dark)
+        return self.primary_color
+
+    @property
+    def table_header_text(self) -> colors.Color:
+        """Text color for table headers (sits on primary background)."""
+        return contrast_text_for(self.primary)
+
     def full_footer(self) -> str:
         if self.footer_url:
             return f"{self.footer_text} | {self.footer_url}"
@@ -134,7 +162,7 @@ def build_styles(theme: Theme | None = None) -> dict[str, ParagraphStyle]:
         fontName=t.font_heading,
         fontSize=13,
         leading=17,
-        textColor=t.primary_color,
+        textColor=t.primary_text_color,
         spaceBefore=14,
         spaceAfter=6,
         keepWithNext=True,
@@ -190,7 +218,7 @@ def build_styles(theme: Theme | None = None) -> dict[str, ParagraphStyle]:
         fontName=t.font_heading,
         fontSize=11,
         leading=14,
-        textColor=t.primary_color,
+        textColor=t.primary_text_color,
         alignment=TA_CENTER,
         spaceBefore=8,
         spaceAfter=4,
@@ -229,7 +257,7 @@ def table_style(theme: Theme | None = None) -> list:
     t = theme or DEFAULT_THEME
     return [
         ("BACKGROUND", (0, 0), (-1, 0), t.primary_color),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("TEXTCOLOR", (0, 0), (-1, 0), t.table_header_text),
         ("FONTNAME", (0, 0), (-1, 0), t.font_heading),
         ("FONTSIZE", (0, 0), (-1, 0), 10),
         ("ALIGN", (0, 0), (-1, 0), "LEFT"),
@@ -252,7 +280,7 @@ def simple_table_style(theme: Theme | None = None) -> list:
     t = theme or DEFAULT_THEME
     return [
         ("BACKGROUND", (0, 0), (-1, 0), t.primary_color),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("TEXTCOLOR", (0, 0), (-1, 0), t.table_header_text),
         ("FONTNAME", (0, 0), (-1, 0), t.font_heading),
         ("FONTSIZE", (0, 0), (-1, 0), 10),
         ("ALIGN", (0, 0), (-1, 0), "LEFT"),
