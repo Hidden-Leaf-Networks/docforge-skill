@@ -13,6 +13,7 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus.flowables import HRFlowable
 
 from docforge.theme import DEFAULT_THEME, Theme, table_style, simple_table_style
@@ -265,13 +266,25 @@ def _parse_markdown_table(lines: list[str], start_idx: int, story: list,
 
     # Parse rows, skip separator row (|---|---|)
     rows = []
+    is_header = True
     for tl in table_lines:
         # Skip separator rows like |---|---|
         cleaned = tl.strip("| ")
         if cleaned and all(c in "-|: " for c in cleaned):
+            is_header = False
             continue
         cells = [convert_markdown_inline(c.strip()) for c in tl.strip("|").split("|")]
-        rows.append([Paragraph(c, styles["Body"]) for c in cells])
+        if is_header:
+            # Use a style that won't override TableStyle TEXTCOLOR
+            header_style = ParagraphStyle(
+                "TableHeader", parent=styles["Body"],
+                textColor=theme.table_header_text if theme else DEFAULT_THEME.table_header_text,
+                fontName=theme.font_heading if theme else DEFAULT_THEME.font_heading,
+            )
+            rows.append([Paragraph(c, header_style) for c in cells])
+            is_header = False
+        else:
+            rows.append([Paragraph(c, styles["Body"]) for c in cells])
 
     if rows:
         tbl = Table(rows, repeatRows=1)
