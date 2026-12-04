@@ -40,6 +40,17 @@ DOC_TYPE_LABELS = {
 }
 
 
+def _strip_cover_section(text: str) -> str:
+    """Remove a # COVER PAGE section from markdown body.
+
+    When frontmatter handles the cover page, any manual COVER PAGE section
+    in the body is redundant and would create duplicate content.
+    Strips everything from '# COVER PAGE' until the next '# ' heading or '---'.
+    """
+    pattern = r"(?m)^#\s+COVER\s+PAGE\s*\n.*?(?=^#\s+[^#]|^---\s*$|\Z)"
+    return re.sub(pattern, "", text, count=1, flags=re.DOTALL | re.MULTILINE)
+
+
 def _parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     """Parse YAML frontmatter from markdown content.
 
@@ -103,6 +114,8 @@ class DocumentGenerator:
         body = content
         if isinstance(content, str):
             fm, body = _parse_frontmatter(content)
+            if fm:
+                body = _strip_cover_section(body)
             # Frontmatter values are defaults; explicit metadata args override
             for k, v in fm.items():
                 meta.setdefault(k, v)
